@@ -704,10 +704,6 @@ function App() {
             </div>
 
             <div className="felt">
-              <div className="table-rule">
-                <span>MARTY STANDS ON 17</span>
-              </div>
-
               <div className="hand-area dealer-area">
                 <div className="hand-label">
                   <span className="dealer-mascot">🦝</span>
