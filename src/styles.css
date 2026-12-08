@@ -1197,3 +1197,9 @@ h1 span {
     flex-direction: column;
   }
 }
+
+
+/* Keep the felt divider from crossing the round status message. */
+.felt .table-rule {
+  display: none;
+}
