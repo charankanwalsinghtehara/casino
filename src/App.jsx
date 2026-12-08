@@ -1,6 +1,7 @@
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import FunnyMusicPlayer from "./FunnyMusicPlayer";
+
 const SUITS = ["♠", "♥", "♣", "♦"];
 const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 const STARTING_CHIPS = 500;
@@ -268,10 +269,6 @@ function App() {
   });
 
   const [hint, setHint] = useState(null);
-  const [musicOn, setMusicOn] = useState(false);
-  const [musicVolume, setMusicVolume] = useState(25);
-
-  const audioRef = useRef(null);
 
   function persist(nextChips, nextStats, nextClaimed) {
     try {
@@ -287,134 +284,6 @@ function App() {
       // The game remains playable without browser storage.
     }
   }
-
-  // Original, lightweight ambient music using the Web Audio API.
-  function startMusic() {
-    if (audioRef.current) return;
-
-    const AudioContextClass =
-      window.AudioContext || window.webkitAudioContext;
-
-    if (!AudioContextClass) {
-      alert("Your browser does not support background audio.");
-      return;
-    }
-
-    const context = new AudioContextClass();
-    const master = context.createGain();
-
-    master.gain.value = (musicVolume / 100) * 0.12;
-    master.connect(context.destination);
-
-    const notes = [130.81, 164.81, 196, 164.81];
-    const oscillators = [];
-
-    // Soft background chord.
-    [130.81, 164.81, 196].forEach((frequency, index) => {
-      const oscillator = context.createOscillator();
-      const gain = context.createGain();
-
-      oscillator.type = "sine";
-      oscillator.frequency.value = frequency;
-      gain.gain.value = index === 0 ? 0.35 : 0.2;
-
-      oscillator.connect(gain);
-      gain.connect(master);
-      oscillator.start();
-
-      oscillators.push(oscillator);
-    });
-
-    // A slow, gentle repeating lounge melody.
-    const melody = context.createOscillator();
-    const melodyGain = context.createGain();
-
-    melody.type = "sine";
-    melody.frequency.value = 261.63;
-    melodyGain.gain.value = 0.12;
-
-    melody.connect(melodyGain);
-    melodyGain.connect(master);
-    melody.start();
-
-    oscillators.push(melody);
-
-    let noteIndex = 0;
-
-    const interval = window.setInterval(() => {
-      if (context.state === "closed") return;
-
-      melody.frequency.setTargetAtTime(
-        notes[noteIndex % notes.length] * 2,
-        context.currentTime,
-        0.5
-      );
-
-      noteIndex++;
-    }, 2500);
-
-    audioRef.current = {
-      context,
-      master,
-      oscillators,
-      interval,
-    };
-
-    context.resume();
-  }
-
-  function stopMusic() {
-    if (!audioRef.current) return;
-
-    const audio = audioRef.current;
-
-    window.clearInterval(audio.interval);
-
-    audio.oscillators.forEach((oscillator) => {
-      try {
-        oscillator.stop();
-      } catch {
-        // Oscillator may already be stopped.
-      }
-    });
-
-    audio.context.close();
-    audioRef.current = null;
-  }
-
-  function toggleMusic() {
-    if (musicOn) {
-      stopMusic();
-      setMusicOn(false);
-    } else {
-      startMusic();
-      setMusicOn(true);
-    }
-  }
-
-  function changeVolume(value) {
-    const volume = Number(value);
-    setMusicVolume(volume);
-
-    if (audioRef.current) {
-      audioRef.current.master.gain.setTargetAtTime(
-        (volume / 100) * 0.12,
-        audioRef.current.context.currentTime,
-        0.1
-      );
-    }
-  }
-
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        const audio = audioRef.current;
-        window.clearInterval(audio.interval);
-        audio.context.close();
-        audioRef.current = null;
-      }
-    };
-  }, []);
 
   function finishRound({
     player,
@@ -692,26 +561,6 @@ function App() {
         </a>
 
         <div className="topbar-right">
-          <button
-            className={`music-button ${musicOn ? "music-active" : ""}`}
-            onClick={toggleMusic}
-            aria-label={musicOn ? "Turn music off" : "Turn music on"}
-          >
-            {musicOn ? "♫ Music on" : "♫ Music off"}
-          </button>
-
-          {musicOn && (
-            <input
-              className="volume-control"
-              type="range"
-              min="0"
-              max="100"
-              value={musicVolume}
-              onChange={(e) => changeVolume(e.target.value)}
-              aria-label="Music volume"
-            />
-          )}
-
           <span className="online-indicator">
             <i /> MARTY'S ON SHIFT
           </span>
@@ -842,6 +691,8 @@ function App() {
         </aside>
 
         <section className="table-column" aria-label="Blackjack table">
+          <FunnyMusicPlayer />
+
           <div className="table-frame">
             <div className="table-topline">
               <span>
